@@ -28,6 +28,7 @@ class VentaController extends Controller
             'productos' => 'required|array|min:1',
             'productos.*.producto_id' => 'required|exists:productos,id',
             'productos.*.cantidad' => 'required|integer|min:1',
+            'productos.*.precio_unitario' => 'required|numeric|min:0',
         ]);
 
         DB::beginTransaction();
@@ -37,21 +38,40 @@ class VentaController extends Controller
             $detalles = [];
 
             foreach ($request->productos as $item) {
-                $producto = Producto::findOrFail($item['producto_id']);
+                // lockForUpdate: evita que dos cajeros vendan el mismo stock
+                // al mismo tiempo (importante en PostgreSQL por MVCC).
+                $producto = Producto::where('id', $item['producto_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 $cantidad = (int) $item['cantidad'];
+                $precioOriginal = (float) $producto->precio;
+                $precioFinal = (float) $item['precio_unitario'];
 
                 if ($cantidad > $producto->stock) {
                     throw new \Exception('Stock insuficiente para el producto: ' . $producto->nombre);
                 }
 
-                $precio = (float) $producto->precio;
-                $subtotal = $precio * $cantidad;
+                // Seguridad: el precio final nunca puede ser mayor al original.
+                // Evita que un cajero suba precios y se quede con la diferencia.
+                if ($precioFinal > $precioOriginal) {
+                    throw new \Exception(
+                        'El precio de "' . $producto->nombre .
+                        '" no puede ser mayor a Q ' . number_format($precioOriginal, 2)
+                    );
+                }
+
+                if ($precioFinal < 0) {
+                    throw new \Exception('El precio no puede ser negativo.');
+                }
+
+                $subtotal = $precioFinal * $cantidad;
                 $totalGeneral += $subtotal;
 
                 $detalles[] = [
                     'producto' => $producto,
                     'cantidad' => $cantidad,
-                    'precio_unitario' => $precio,
+                    'precio_unitario' => $precioFinal,
                     'subtotal' => $subtotal,
                 ];
             }

@@ -12,8 +12,9 @@ class ProductoController extends Controller
 {
     public function dashboard()
     {
-        $inicioHoy = Carbon::now('America/Guatemala')->startOfDay();
-        $finHoy = Carbon::now('America/Guatemala')->endOfDay();
+        $hoy = Carbon::now('America/Guatemala');
+        $inicioHoy = $hoy->copy()->startOfDay();
+        $finHoy = $hoy->copy()->endOfDay();
 
         $ventasHoyColeccion = Venta::with('detalles.producto')
             ->whereBetween('created_at', [$inicioHoy, $finHoy])
@@ -26,9 +27,9 @@ class ProductoController extends Controller
             ->where('stock', '<=', 2)
             ->count();
 
-        $agotados = Producto::where('stock', 0)->count();
-
+        // Últimas ventas de HOY (no todas las ventas)
         $ultimasVentas = Venta::with('detalles.producto')
+            ->whereBetween('created_at', [$inicioHoy, $finHoy])
             ->orderBy('id', 'desc')
             ->limit(5)
             ->get()
@@ -40,8 +41,8 @@ class ProductoController extends Controller
             'totalVendidoHoy',
             'ventasHoy',
             'stockBajo',
-            'agotados',
-            'ultimasVentas'
+            'ultimasVentas',
+            'hoy' // ← Enviamos la fecha
         ));
     }
 

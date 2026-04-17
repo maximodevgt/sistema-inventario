@@ -89,6 +89,7 @@
                         <th class="text-center">Cantidad total</th>
                         <th class="text-center">Total</th>
                         <th>Fecha</th>
+                        <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
 
@@ -99,10 +100,39 @@
 
                             <td>
                                 @foreach($venta->detalles as $detalle)
-                                    <div class="mb-1">
-                                        • {{ $detalle->producto->nombre ?? 'Producto eliminado' }}
-                                        ({{ $detalle->cantidad }} x Q {{ number_format($detalle->precio_unitario, 2) }})
-                                        = <strong>Q {{ number_format($detalle->subtotal, 2) }}</strong>
+                                    @php
+                                        $producto = $detalle->producto;
+                                        $nombreCompleto = $producto 
+                                            ? "{$producto->nombre} - {$producto->modelo} - {$producto->color}"
+                                            : 'Producto eliminado';
+                                        $precioOriginal = $producto ? (float)$producto->precio : 0;
+                                        $precioFinal = (float)$detalle->precio_unitario;
+                                        $tieneDescuento = $producto && $precioFinal < $precioOriginal;
+                                        $descuento = $tieneDescuento ? ($precioOriginal - $precioFinal) * $detalle->cantidad : 0;
+                                    @endphp
+                                    <div class="mb-2">
+                                        <strong>{{ $nombreCompleto }}</strong><br>
+                                        <small class="text-muted">Cantidad: {{ $detalle->cantidad }}</small>
+                                        @if($tieneDescuento)
+                                            <br>
+                                            <small class="text-muted text-decoration-line-through">
+                                                Precio: Q {{ number_format($precioOriginal, 2) }}
+                                            </small>
+                                            <br>
+                                            <small class="text-danger">
+                                                Descuento aplicado: -Q {{ number_format($descuento, 2) }}
+                                            </small>
+                                            <br>
+                                            <small class="text-success fw-bold">
+                                                Total: Q {{ number_format($detalle->subtotal, 2) }}
+                                            </small>
+                                        @else
+                                            <br>
+                                            <small class="text-muted">
+                                                Precio: Q {{ number_format($precioFinal, 2) }} × {{ $detalle->cantidad }}
+                                                = <strong>Q {{ number_format($detalle->subtotal, 2) }}</strong>
+                                            </small>
+                                        @endif
                                     </div>
                                 @endforeach
                             </td>
@@ -122,10 +152,25 @@
                                     {{ $venta->created_at->timezone('America/Guatemala')->format('h:i A') }}
                                 </small>
                             </td>
+
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a href="{{ route('ventas.ticket', $venta->id) }}" 
+                                       class="btn btn-sm btn-info text-white"
+                                       title="Ver ticket">
+                                        👁️
+                                    </a>
+                                    <a href="{{ route('ventas.ticket.pdf', $venta->id) }}" 
+                                       class="btn btn-sm btn-danger"
+                                       title="Descargar PDF">
+                                        📄
+                                    </a>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center">
+                            <td colspan="6" class="text-center">
                                 {{ request('inicio') || request('fin') ? 'No hay ventas para ese filtro' : 'No hay ventas hoy' }}
                             </td>
                         </tr>

@@ -97,12 +97,6 @@
                     </table>
                 </div>
 
-                @if($totalDescuentos > 0)
-                    <div class="alert alert-success mb-4">
-                        <strong>¡Ahorro total: Q {{ number_format($totalDescuentos, 2) }}!</strong>
-                    </div>
-                @endif
-
                 <div class="d-flex gap-2 flex-wrap">
                     <a href="{{ route('ventas.ticket.pdf', $venta->id) }}" class="btn btn-danger">
                         📄 Descargar PDF

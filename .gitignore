@@ -30,3 +30,9 @@ bootstrap/compiled.php
 app/storage/
 public_html/storage
 public_html/hot
+# Database backups and dumps
+*.sql
+*.dump
+*.sqlite
+/backups/
+/database/*.sqlite
